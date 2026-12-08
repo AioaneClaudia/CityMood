@@ -26,7 +26,7 @@ abstract class CityMoodDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: CityMoodDatabase? = null
 
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
@@ -46,7 +46,7 @@ abstract class CityMoodDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_2_3 = object : Migration(2, 3) {
+        internal val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
@@ -74,7 +74,7 @@ abstract class CityMoodDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_3_4 = object : Migration(3, 4) {
+        internal val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // SQLite stochează valorile Boolean nullable ca INTEGER (0/1).
                 db.execSQL(
@@ -83,7 +83,7 @@ abstract class CityMoodDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_4_5 = object : Migration(4, 5) {
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Metadate de context pentru fiecare stare înregistrată.
                 // Toate coloanele sunt nullable, deci intrările vechi rămân valide.
@@ -112,6 +112,10 @@ abstract class CityMoodDatabase : RoomDatabase() {
             }
         }
 
+        /** Toate migrările, în ordine. Folosite și de testul de migrare. */
+        internal val ALL_MIGRATIONS: Array<Migration>
+            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+
         fun getDatabase(context: Context): CityMoodDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -119,12 +123,7 @@ abstract class CityMoodDatabase : RoomDatabase() {
                     CityMoodDatabase::class.java,
                     "citymood_database"
                 )
-                    .addMigrations(
-                        MIGRATION_1_2,
-                        MIGRATION_2_3,
-                        MIGRATION_3_4,
-                        MIGRATION_4_5
-                    )
+                    .addMigrations(*ALL_MIGRATIONS)
                     .build()
                     .also { database ->
                         INSTANCE = database
