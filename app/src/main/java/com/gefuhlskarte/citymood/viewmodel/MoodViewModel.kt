@@ -192,6 +192,83 @@ class MoodViewModel(
         }
     }
 
+    /**
+     * Art. 20 GDPR - Right to Data Portability (Export JSON)
+     */
+    fun buildGdprExportJson(): String {
+        val email = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email ?: "unknown"
+        val currentMoods = moods.value
+        val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+
+        val moodsJson = currentMoods.joinToString(separator = ",\n    ") { m ->
+            val safePlace = m.placeName.replace("\"", "\\\"")
+            val formattedDate = dateFormat.format(java.util.Date(m.createdAt))
+            """{"placeName": "$safePlace", "mood": "${m.moodLabel}", "valence": ${m.valence}, "arousal": ${m.arousal}, "latitude": ${m.latitude}, "longitude": ${m.longitude}, "temperature": ${m.temperature}, "socialContext": "${m.socialContext ?: ""}", "createdAt": "$formattedDate"}"""
+        }
+
+        val exportedAt = dateFormat.format(java.util.Date())
+
+        return """
+            {
+              "application": "CityMood",
+              "exportedAt": "$exportedAt",
+              "userEmail": "$email",
+              "totalMoodEntries": ${currentMoods.size},
+              "moods": [
+                $moodsJson
+              ]
+            }
+        """.trimIndent()
+    }
+
+    /**
+     * Art. 17 GDPR - The right to be forgotten
+     */
+    fun deleteAllUserDataGdpr(
+        context: android.content.Context,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+        val user = auth.currentUser
+        if (user == null) {
+            onError("There is no user authenticated.")
+            return
+        }
+
+        // 1. Ștergem datele din Firestore
+        cloudRepository.deleteAllUserMoods(
+            onSuccess = {
+                viewModelScope.launch {
+                    try {
+                        // 2. Ștergem datele locale din Room
+                        repository.deleteAllMoods()
+                        com.gefuhlskarte.citymood.data.CityMoodDatabase
+                            .getDatabase(context)
+                            .travelJournalDao()
+                            .deleteAllEntries()
+
+                        // 3. Ștergem contul din Firebase Authentication
+                        user.delete()
+                            .addOnSuccessListener {
+                                onSuccess()
+                            }
+                            .addOnFailureListener { e ->
+                                onError(
+                                    "The data has been deleted, but to permanently delete your account, please log in again and repeat the action. (${e.localizedMessage})"
+                                )
+                            }
+                    } catch (e: Exception) {
+                        onError("Error deleting the local database: ${e.localizedMessage}")
+                    }
+                }
+            },
+            onError = { cloudError ->
+                onError(cloudError)
+            }
+        )
+    }
+
     override fun onCleared() {
         stopObservingCloudMoods()
         stopObservingCommunityMoods()

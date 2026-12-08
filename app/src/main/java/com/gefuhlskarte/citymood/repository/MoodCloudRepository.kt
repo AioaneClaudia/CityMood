@@ -205,4 +205,36 @@ class MoodCloudRepository(
 
     private fun DocumentSnapshot.number(field: String): Number? =
         get(field) as? Number
+
+    fun deleteAllUserMoods(
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val user = auth.currentUser
+        if (user == null) {
+            onError("Trebuie să fii autentificat.")
+            return
+        }
+
+        moodsCollection()
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.isEmpty) {
+                    onSuccess()
+                    return@addOnSuccessListener
+                }
+                val batch = db.batch()
+                snapshot.documents.forEach { doc ->
+                    batch.delete(doc.reference)
+                }
+                batch.commit()
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { e ->
+                        onError(e.localizedMessage ?: "Nu am putut șterge datele din cloud.")
+                    }
+            }
+            .addOnFailureListener { e ->
+                onError(e.localizedMessage ?: "Nu am putut accesa datele din cloud.")
+            }
+    }
 }

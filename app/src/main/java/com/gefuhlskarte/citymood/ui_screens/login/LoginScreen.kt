@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.gefuhlskarte.citymood.repository.AuthManager
-import com.google.firebase.auth.FirebaseUser
+import com.gefuhlskarte.citymood.ui_screens.gdpr.PrivacyPolicyDialog
 
 @Composable
 fun LoginScreen(
@@ -21,6 +21,8 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isRegisterMode by remember { mutableStateOf(false) }
+    var gdprAccepted by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -55,6 +57,34 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        if (isRegisterMode) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Checkbox(
+                    checked = gdprAccepted,
+                    onCheckedChange = { gdprAccepted = it }
+                )
+                Column(modifier = Modifier.padding(start = 4.dp)) {
+                    Text(
+                        text = "Sunt de acord cu prelucrarea datelor personale (locație GPS, stare emoțională și analiză facială locală).",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = { showPrivacyDialog = true },
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            text = "Citește Politica de Confidențialitate (GDPR)",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
@@ -75,6 +105,7 @@ fun LoginScreen(
                     )
                 }
             },
+            enabled = !isRegisterMode || gdprAccepted,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (isRegisterMode) "Înregistrează-te" else "Conectează-te")
@@ -82,11 +113,18 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        TextButton(onClick = { isRegisterMode = !isRegisterMode }) {
+        TextButton(onClick = {
+            isRegisterMode = !isRegisterMode
+            gdprAccepted = false
+        }) {
             Text(
                 if (isRegisterMode) "Ai deja un cont? Conectează-te"
                 else "Nu ai cont? Creează cont nou"
             )
         }
+    }
+
+    if (showPrivacyDialog) {
+        PrivacyPolicyDialog(onDismiss = { showPrivacyDialog = false })
     }
 }

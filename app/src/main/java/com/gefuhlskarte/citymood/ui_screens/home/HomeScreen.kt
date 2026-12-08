@@ -27,6 +27,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gefuhlskarte.citymood.context.SocialContext
 import com.gefuhlskarte.citymood.context.WeatherService
 import com.gefuhlskarte.citymood.viewmodel.MoodViewModel
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.ui.platform.LocalContext
+import com.gefuhlskarte.citymood.ui_screens.gdpr.PrivacyPolicyDialog
 
 private val Teal = Color(0xFF237C72)
 private val Ink = Color(0xFF243431)
@@ -102,6 +107,11 @@ fun HomeScreen(
         mutableStateOf<String?>(null)
     }
 
+    val context = LocalContext.current
+    var showGdprDialog by remember { mutableStateOf(false) }
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+
     // Cerem permisiunea de locație o singură dată, la deschiderea ecranului.
     // Dacă utilizatorul refuză, aplicația merge în continuare, doar fără locație și vreme.
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -157,6 +167,13 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    IconButton(onClick = { showGdprDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.PrivacyTip,
+                            contentDescription = "Setări GDPR",
+                            tint = Teal
+                        )
+                    }
                     IconButton(onClick = onLogout) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
@@ -704,6 +721,114 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showGdprDialog) {
+        AlertDialog(
+            onDismissRequest = { showGdprDialog = false },
+            title = { Text("Privacy & GDPR") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Manage your personal data rights in CityMood:",
+                        fontSize = 14.sp
+                    )
+
+                    OutlinedButton(
+                        onClick = {
+                            showGdprDialog = false
+                            showPrivacyPolicyDialog = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("📄 Privacy Policy")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val jsonExport = viewModel.buildGdprExportJson()
+                            val sendIntent = Intent().apply {
+                                action = Intent.ACTION_SEND
+                                putExtra(Intent.EXTRA_TEXT, jsonExport)
+                                putExtra(Intent.EXTRA_SUBJECT, "CityMood - Export GDPR Data")
+                                type = "application/json"
+                            }
+                            context.startActivity(
+                                Intent.createChooser(sendIntent, "Export My Data (JSON)")
+                            )
+                            showGdprDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("📥 Export My Data (JSON)")
+                    }
+
+                    Button(
+                        onClick = {
+                            showGdprDialog = false
+                            showDeleteConfirmDialog = true
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("🗑️ Delete account and all data")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showGdprDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+
+    if (showDeleteConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmDialog = false },
+            title = { Text("Permanent Deletion Confirmation") },
+            text = {
+                Text("Are you sure? This action will permanently delete your account, all cloud data (Firestore), local records (Room), and your travel log.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteAllUserDataGdpr(
+                            context = context,
+                            onSuccess = {
+                                showDeleteConfirmDialog = false
+                                Toast.makeText(
+                                    context,
+                                    "Account and all data was deleted.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                onLogout()
+                            },
+                            onError = { err ->
+                                showDeleteConfirmDialog = false
+                                Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                            }
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Yes, delete all")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showPrivacyPolicyDialog) {
+        PrivacyPolicyDialog(onDismiss = { showPrivacyPolicyDialog = false })
     }
 }
 

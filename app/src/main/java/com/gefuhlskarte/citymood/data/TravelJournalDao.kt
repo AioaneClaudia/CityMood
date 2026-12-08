@@ -27,4 +27,7 @@ interface TravelJournalDao {
 
     @Query("DELETE FROM travel_journal WHERE id = :entryId")
     suspend fun deleteEntryById(entryId: Long)
+
+    @Query("DELETE FROM travel_journal")
+    suspend fun deleteAllEntries()
 }

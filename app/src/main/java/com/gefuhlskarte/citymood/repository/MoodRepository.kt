@@ -17,4 +17,8 @@ class MoodRepository(
     suspend fun deleteMood(id: Long) {
         moodDao.deleteMood(id)
     }
+
+    suspend fun deleteAllMoods() {
+        moodDao.deleteAllMoods()
+    }
 }
