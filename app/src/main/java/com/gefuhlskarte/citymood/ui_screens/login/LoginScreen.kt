@@ -32,7 +32,7 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = if (isRegisterMode) "Creare Cont CityMood" else "Autentificare CityMood",
+            text = if (isRegisterMode) "Create Account CityMood" else "Authentication CityMood",
             style = MaterialTheme.typography.headlineMedium
         )
 
@@ -51,7 +51,7 @@ fun LoginScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Parolă") },
+            label = { Text("Password") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
@@ -69,7 +69,7 @@ fun LoginScreen(
                 )
                 Column(modifier = Modifier.padding(start = 4.dp)) {
                     Text(
-                        text = "Sunt de acord cu prelucrarea datelor personale (locație GPS, stare emoțională și analiză facială locală).",
+                        text = "I agree to the processing of personal data (GPS location, emotional state, and local facial analysis).",
                         style = MaterialTheme.typography.bodySmall
                     )
                     TextButton(
@@ -77,7 +77,7 @@ fun LoginScreen(
                         contentPadding = PaddingValues(0.dp)
                     ) {
                         Text(
-                            text = "Citește Politica de Confidențialitate (GDPR)",
+                            text = "Read Privacy Policy (GDPR)",
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -108,7 +108,7 @@ fun LoginScreen(
             enabled = !isRegisterMode || gdprAccepted,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (isRegisterMode) "Înregistrează-te" else "Conectează-te")
+            Text(if (isRegisterMode) "Create new account" else "Log in")
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -118,8 +118,8 @@ fun LoginScreen(
             gdprAccepted = false
         }) {
             Text(
-                if (isRegisterMode) "Ai deja un cont? Conectează-te"
-                else "Nu ai cont? Creează cont nou"
+                if (isRegisterMode) "Already have an account? Log in."
+                else "Don't have an account? Create a new account."
             )
         }
     }
