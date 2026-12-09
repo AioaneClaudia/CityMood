@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MoodEntry::class,
         TravelJournalEntry::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class CityMoodDatabase : RoomDatabase() {
@@ -113,8 +113,32 @@ abstract class CityMoodDatabase : RoomDatabase() {
         }
 
         /** Toate migrările, în ordine. Folosite și de testul de migrare. */
+        internal val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Emoția detectată de cameră, salvată împreună cu starea raportată.
+                // Coloane nullable: stările vechi și cele salvate fără cameră rămân valide.
+                listOf(
+                    "detectedEmotion TEXT",
+                    "detectedConfidence REAL",
+                    "detectionReliability REAL",
+                    "detectedValence REAL",
+                    "detectedArousal REAL",
+                    "probAngry REAL",
+                    "probDisgust REAL",
+                    "probFear REAL",
+                    "probHappy REAL",
+                    "probSad REAL",
+                    "probSurprise REAL",
+                    "probNeutral REAL",
+                    "detectionModel TEXT"
+                ).forEach { column ->
+                    db.execSQL("ALTER TABLE mood_entries ADD COLUMN $column")
+                }
+            }
+        }
+
         internal val ALL_MIGRATIONS: Array<Migration>
-            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         fun getDatabase(context: Context): CityMoodDatabase {
             return INSTANCE ?: synchronized(this) {

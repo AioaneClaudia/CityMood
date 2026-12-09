@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 import com.gefuhlskarte.citymood.context.LocationProvider
+import com.gefuhlskarte.citymood.emotion.EmotionReading
 import com.gefuhlskarte.citymood.data.CityMoodDatabase
 import com.gefuhlskarte.citymood.repository.AuthManager
 import com.gefuhlskarte.citymood.repository.MoodRepository
@@ -62,6 +64,11 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf("Calm")
                 }
 
+                // Citirea camerei confirmată de utilizator, trimisă apoi ViewModel-ului
+                var pendingCameraReading by remember {
+                    mutableStateOf<EmotionReading?>(null)
+                }
+
                 var selectedScreen by remember {
                     mutableStateOf("home")
                 }
@@ -79,8 +86,9 @@ class MainActivity : ComponentActivity() {
                 } else if (showCamera) {
 
                     CameraScreen(
-                        onMoodSelected = { detectedMood ->
-                            selectedMoodFromCamera = detectedMood
+                        onMoodSelected = { reading ->
+                            selectedMoodFromCamera = reading.appMood
+                            pendingCameraReading = reading
                             showCamera = false
                         },
                         onBack = {
@@ -92,6 +100,13 @@ class MainActivity : ComponentActivity() {
 
                     val moodViewModel: MoodViewModel =
                         viewModel(factory = moodFactory)
+
+                    LaunchedEffect(pendingCameraReading) {
+                        pendingCameraReading?.let {
+                            moodViewModel.setCameraDetection(it)
+                            pendingCameraReading = null
+                        }
+                    }
 
                     val journalViewModel: TravelJournalViewModel =
                         viewModel(factory = journalFactory)

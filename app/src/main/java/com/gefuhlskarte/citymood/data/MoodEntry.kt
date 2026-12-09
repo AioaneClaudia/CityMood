@@ -48,5 +48,23 @@ data class MoodEntry(
     val season: String? = null,
 
     // Cu cine este utilizatorul (vezi SocialContext.key)
-    val socialContext: String? = null
+    val socialContext: String? = null,
+
+    // ---------- Emoția detectată de cameră (versiunea 6 a bazei de date) ----------
+    // Completate doar dacă utilizatorul a folosit camera înainte să salveze starea.
+    // Starea aleasă de utilizator (moodLabel, valence, arousal) rămâne răspunsul raportat,
+    // iar câmpurile de mai jos sunt ce a detectat modelul → permit testarea ipotezei H4.
+    val detectedEmotion: String? = null,        // emoția dominantă (BasicEmotion.key)
+    val detectedConfidence: Float? = null,      // probabilitatea emoției dominante
+    val detectionReliability: Float? = null,    // 1 - entropia normalizată
+    val detectedValence: Float? = null,         // -1..+1, derivată din probabilități
+    val detectedArousal: Float? = null,         // 0..1, derivată din probabilități
+    val probAngry: Float? = null,
+    val probDisgust: Float? = null,
+    val probFear: Float? = null,
+    val probHappy: Float? = null,
+    val probSad: Float? = null,
+    val probSurprise: Float? = null,
+    val probNeutral: Float? = null,
+    val detectionModel: String? = null          // ex. "mini-Xception (FER-2013)"
 )

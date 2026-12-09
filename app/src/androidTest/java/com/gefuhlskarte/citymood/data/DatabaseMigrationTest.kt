@@ -18,7 +18,8 @@ import org.junit.runner.RunWith
 
 /**
  * Verifică faptul că utilizatorii care aveau aplicația cu baza de date la versiunea 4
- * nu își pierd stările și jurnalul după actualizare (versiunea 5, cu metadate de context).
+ * nu își pierd stările și jurnalul după actualizare (versiunea 5: metadate de context;
+ * versiunea 6: emoția detectată de cameră).
  *
  * Rulează pe telefon sau emulator: click dreapta pe fișier → Run 'DatabaseMigrationTest'.
  */
@@ -118,6 +119,9 @@ class DatabaseMigrationTest {
         assertNull(old.weatherDescription)
         assertNull(old.season)
         assertNull(old.socialContext)
+        assertNull(old.detectedEmotion)
+        assertNull(old.probHappy)
+        assertNull(old.detectionModel)
     }
 
     @Test
@@ -161,7 +165,20 @@ class DatabaseMigrationTest {
             dayOfWeek = 2,
             isWeekend = false,
             season = "winter",
-            socialContext = "friends"
+            socialContext = "friends",
+            detectedEmotion = "happy",
+            detectedConfidence = 0.82f,
+            detectionReliability = 0.61f,
+            detectedValence = 0.55f,
+            detectedArousal = 0.52f,
+            probAngry = 0.01f,
+            probDisgust = 0.0f,
+            probFear = 0.02f,
+            probHappy = 0.82f,
+            probSad = 0.03f,
+            probSurprise = 0.04f,
+            probNeutral = 0.08f,
+            detectionModel = "mini-Xception (FER-2013)"
         )
 
         val saved = runBlocking {

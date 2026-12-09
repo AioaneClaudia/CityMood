@@ -68,7 +68,21 @@ class MoodCloudRepository(
             "dayOfWeek" to mood.dayOfWeek,
             "isWeekend" to mood.isWeekend,
             "season" to mood.season,
-            "socialContext" to mood.socialContext
+            "socialContext" to mood.socialContext,
+
+            "detectedEmotion" to mood.detectedEmotion,
+            "detectedConfidence" to mood.detectedConfidence,
+            "detectionReliability" to mood.detectionReliability,
+            "detectedValence" to mood.detectedValence,
+            "detectedArousal" to mood.detectedArousal,
+            "probAngry" to mood.probAngry,
+            "probDisgust" to mood.probDisgust,
+            "probFear" to mood.probFear,
+            "probHappy" to mood.probHappy,
+            "probSad" to mood.probSad,
+            "probSurprise" to mood.probSurprise,
+            "probNeutral" to mood.probNeutral,
+            "detectionModel" to mood.detectionModel
         ).filterValues { it != null }
 
         moodsCollection()
@@ -199,7 +213,20 @@ class MoodCloudRepository(
             dayOfWeek = number("dayOfWeek")?.toInt(),
             isWeekend = getBoolean("isWeekend"),
             season = getString("season"),
-            socialContext = getString("socialContext")
+            socialContext = getString("socialContext"),
+            detectedEmotion = getString("detectedEmotion"),
+            detectedConfidence = number("detectedConfidence")?.toFloat(),
+            detectionReliability = number("detectionReliability")?.toFloat(),
+            detectedValence = number("detectedValence")?.toFloat(),
+            detectedArousal = number("detectedArousal")?.toFloat(),
+            probAngry = number("probAngry")?.toFloat(),
+            probDisgust = number("probDisgust")?.toFloat(),
+            probFear = number("probFear")?.toFloat(),
+            probHappy = number("probHappy")?.toFloat(),
+            probSad = number("probSad")?.toFloat(),
+            probSurprise = number("probSurprise")?.toFloat(),
+            probNeutral = number("probNeutral")?.toFloat(),
+            detectionModel = getString("detectionModel")
         )
     }
 

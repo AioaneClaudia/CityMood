@@ -8,6 +8,9 @@ import com.gefuhlskarte.citymood.context.SocialContext
 import com.gefuhlskarte.citymood.context.TimeContextCalculator
 import com.gefuhlskarte.citymood.context.WeatherService
 import com.gefuhlskarte.citymood.data.MoodEntry
+import com.gefuhlskarte.citymood.emotion.BasicEmotion
+import com.gefuhlskarte.citymood.emotion.EmotionReading
+import com.gefuhlskarte.citymood.emotion.MiniXceptionClassifier
 import com.gefuhlskarte.citymood.data.cloud.CloudMood
 import com.gefuhlskarte.citymood.repository.MoodCloudRepository
 import com.gefuhlskarte.citymood.repository.MoodRepository
@@ -50,6 +53,18 @@ class MoodViewModel(
     val communityStatus: StateFlow<String> = _communityStatus
 
     private var communityListener: ListenerRegistration? = null
+
+    // Ultima citire a camerei, confirmată de utilizator; se salvează odată cu următoarea stare.
+    private val _pendingDetection = MutableStateFlow<EmotionReading?>(null)
+    val pendingDetection: StateFlow<EmotionReading?> = _pendingDetection
+
+    fun setCameraDetection(reading: EmotionReading) {
+        _pendingDetection.value = reading
+    }
+
+    fun clearCameraDetection() {
+        _pendingDetection.value = null
+    }
 
     fun startObservingCommunityMoods() {
         if (communityListener != null) return
@@ -156,10 +171,16 @@ class MoodViewModel(
                     season = time.season,
 
                     socialContext = socialContext?.key
+                ).withDetection(
+                    // Atașăm citirea camerei doar dacă e recentă, ca să descrie aceeași situație.
+                    _pendingDetection.value?.takeIf {
+                        createdAt - it.timestamp in 0..DETECTION_MAX_AGE_MS
+                    }
                 )
 
                 // 4. Salvăm mai întâi în Room.
                 repository.saveMood(entry)
+                _pendingDetection.value = null
 
                 val note = when {
                     location == null ->
@@ -293,4 +314,27 @@ class MoodViewModelFactory(
             "Unknown ViewModel class: ${modelClass.name}"
         )
     }
+}
+
+/** O citire a camerei este atașată stării doar dacă a fost făcută cu cel mult 15 minute înainte. */
+private const val DETECTION_MAX_AGE_MS = 15 * 60 * 1000L
+
+/** Copiază în intrare emoția detectată de cameră (sau o lasă neschimbată dacă nu există). */
+internal fun MoodEntry.withDetection(reading: EmotionReading?): MoodEntry {
+    if (reading == null) return this
+    return copy(
+        detectedEmotion = reading.dominant.key,
+        detectedConfidence = reading.confidence,
+        detectionReliability = reading.reliability,
+        detectedValence = reading.valence,
+        detectedArousal = reading.arousal,
+        probAngry = reading.probabilityOf(BasicEmotion.ANGRY),
+        probDisgust = reading.probabilityOf(BasicEmotion.DISGUST),
+        probFear = reading.probabilityOf(BasicEmotion.FEAR),
+        probHappy = reading.probabilityOf(BasicEmotion.HAPPY),
+        probSad = reading.probabilityOf(BasicEmotion.SAD),
+        probSurprise = reading.probabilityOf(BasicEmotion.SURPRISE),
+        probNeutral = reading.probabilityOf(BasicEmotion.NEUTRAL),
+        detectionModel = MiniXceptionClassifier.MODEL_NAME
+    )
 }

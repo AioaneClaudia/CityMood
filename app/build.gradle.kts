@@ -85,6 +85,9 @@ dependencies {
     // Google ML Kit Face Detection
     implementation("com.google.mlkit:face-detection:16.1.7")
 
+    // LiteRT (fostul TensorFlow Lite): rulează modelul mini-Xception pe telefon
+    implementation("com.google.ai.edge.litert:litert:1.4.0")
+
     //OpentStreetMap
     implementation("org.osmdroid:osmdroid-android:6.1.18")
 

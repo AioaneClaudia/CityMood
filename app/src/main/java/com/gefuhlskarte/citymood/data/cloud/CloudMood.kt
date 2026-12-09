@@ -27,5 +27,20 @@ data class CloudMood(
     val dayOfWeek: Int? = null,
     val isWeekend: Boolean? = null,
     val season: String? = null,
-    val socialContext: String? = null
+    val socialContext: String? = null,
+
+    // Emoția detectată de cameră
+    val detectedEmotion: String? = null,
+    val detectedConfidence: Float? = null,
+    val detectionReliability: Float? = null,
+    val detectedValence: Float? = null,
+    val detectedArousal: Float? = null,
+    val probAngry: Float? = null,
+    val probDisgust: Float? = null,
+    val probFear: Float? = null,
+    val probHappy: Float? = null,
+    val probSad: Float? = null,
+    val probSurprise: Float? = null,
+    val probNeutral: Float? = null,
+    val detectionModel: String? = null
 )

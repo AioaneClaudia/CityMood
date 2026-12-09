@@ -488,6 +488,31 @@ fun HomeScreen(
                         }
                     }
 
+                    // Emoția detectată de cameră, care va fi salvată odată cu starea
+                    val pendingDetection by viewModel.pendingDetection.collectAsStateWithLifecycle()
+                    pendingDetection?.let { detection ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = String.format(
+                                    Locale.US,
+                                    "📷 Camera: %s %s %.0f%% · will be saved with this mood",
+                                    detection.dominant.emoji,
+                                    detection.dominant.label,
+                                    detection.confidence * 100
+                                ),
+                                fontSize = 13.sp,
+                                color = Ink.copy(alpha = 0.75f),
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { viewModel.clearCameraDetection() }) {
+                                Text("Remove", color = Teal)
+                            }
+                        }
+                    }
+
                     // Save to Room and Firestore
                     Button(
                         onClick = {
