@@ -2,7 +2,9 @@ package com.gefuhlskarte.citymood.ui_screens.map
 
 import android.preference.PreferenceManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.gefuhlskarte.citymood.aggregation.PlaceMoodAggregator
 import com.gefuhlskarte.citymood.aggregation.PlaceMoodStats
+import com.gefuhlskarte.citymood.aggregation.PlaceRecommender
+import com.gefuhlskarte.citymood.aggregation.RecommendationMode
 import com.gefuhlskarte.citymood.data.cloud.CloudMood
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -170,6 +174,14 @@ fun MapScreen(
     var onlineLocations by remember { mutableStateOf<List<ClujLocation>>(emptyList()) }
     var selectedPlace by remember { mutableStateOf<ClujLocation?>(null) }
 
+    // Recomandări: cum se simte utilizatorul și ce strategie alege
+    var myMood by remember {
+        mutableStateOf(
+            initialMoodFilter.takeIf { it in PlaceRecommender.supportedMoods } ?: "Calm"
+        )
+    }
+    var recommendationMode by remember { mutableStateOf(RecommendationMode.REPAIR) }
+
     val categories = listOf("Toate", "Cafenea", "Cofetărie", "Restaurant", "Bar", "Parc")
     val moods = listOf(
         "Toate" to "🌍",
@@ -251,6 +263,17 @@ fun MapScreen(
     fun ClujLocation.withRealMood(): ClujLocation {
         val stats = placeStats[id] ?: return this
         return copy(dominantMood = stats.dominantMood, moodEmoji = stats.dominantEmoji)
+    }
+
+    // Toate locurile cunoscute, cu starea reală (pentru recomandări)
+    val allPlaces = remember(onlineLocations, communityLocations, placeStats) {
+        (initialClujLocations + onlineLocations + communityLocations)
+            .distinctBy { it.id }
+            .map { it.withRealMood() }
+    }
+
+    val recommendations = remember(myMood, recommendationMode, placeStats) {
+        PlaceRecommender.recommend(myMood, recommendationMode, placeStats)
     }
 
     // Locațiile afișate pe hartă (combină căutarea live cu recomandările pe stări)
@@ -442,7 +465,10 @@ fun MapScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier
+                            .heightIn(max = 520.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text("Location type:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Ink)
@@ -510,6 +536,94 @@ fun MapScreen(
                                 mapViewRef?.controller?.setZoom(15.0)
                             }) {
                                 Text("Reset all", color = Color.Red.copy(alpha = 0.8f))
+                            }
+                        }
+
+                        HorizontalDivider(color = Color.LightGray.copy(alpha = 0.4f))
+
+                        // RECOMANDĂRI (Mood-Congruent / Mood-Repair)
+                        Text("Recomandări pentru tine", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink)
+
+                        Text("Cum te simți acum?", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Ink)
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            moods.filter { it.first in PlaceRecommender.supportedMoods }
+                                .forEach { (moodName, emoji) ->
+                                    FilterChip(
+                                        selected = myMood == moodName,
+                                        onClick = { myMood = moodName },
+                                        label = { Text("$emoji $moodName") },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = Teal,
+                                            selectedLabelColor = Color.White
+                                        )
+                                    )
+                                }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RecommendationMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = recommendationMode == mode,
+                                    onClick = { recommendationMode = mode },
+                                    label = { Text("${mode.emoji} ${mode.label}") },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = Teal,
+                                        selectedLabelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+
+                        if (recommendationMode == RecommendationMode.REPAIR &&
+                            !PlaceRecommender.isRepairNeeded(myMood)
+                        ) {
+                            Text(
+                                text = "Te simți bine, așa că îți recomandăm locuri care îți păstrează starea.",
+                                fontSize = 12.sp,
+                                color = Color.Gray
+                            )
+                        }
+
+                        if (recommendations.isEmpty()) {
+                            Text(
+                                text = "Încă nu sunt destule stări salvate pentru recomandări.",
+                                fontSize = 13.sp,
+                                color = Color.Gray
+                            )
+                        } else {
+                            recommendations.forEachIndexed { index, recommendation ->
+                                val place = allPlaces.firstOrNull { it.id == recommendation.placeId }
+
+                                if (place != null) Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Teal.copy(alpha = 0.08f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedPlace = place
+                                            showFilterPanel = false
+                                            mapViewRef?.controller?.animateTo(
+                                                GeoPoint(place.latitude, place.longitude)
+                                            )
+                                        }
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp)) {
+                                        Text(
+                                            text = "${index + 1}. ${place.name}",
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp,
+                                            color = Ink
+                                        )
+                                        Text(
+                                            text = recommendation.reason,
+                                            fontSize = 12.sp,
+                                            color = Ink.copy(alpha = 0.75f)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -625,6 +739,20 @@ fun MapScreen(
                             text = stats.moodCounts.joinToString("  ") { (label, n) -> "$label: $n" },
                             fontSize = 12.sp,
                             color = Color.Gray
+                        )
+
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "Încredere: %s %s (%.0f%%) · %.0f%% au ales %s",
+                                stats.reliabilityLevel.emoji,
+                                stats.reliabilityLevel.label,
+                                stats.reliability * 100,
+                                stats.agreement * 100,
+                                stats.dominantMood
+                            ),
+                            fontSize = 12.sp,
+                            color = Ink.copy(alpha = 0.8f)
                         )
                     } else {
                         Text(

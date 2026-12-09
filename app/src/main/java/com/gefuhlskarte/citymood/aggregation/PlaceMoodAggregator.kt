@@ -13,13 +13,51 @@ data class PlaceMoodStats(
     val averageArousal: Float,              // 0..1
     val dominantMood: String,               // eticheta cea mai frecventă, ex. "Happy"
     val dominantEmoji: String,
-    val moodCounts: List<Pair<String, Int>> // ex. [("Happy", 5), ("Calm", 3)], descrescător
-)
+    val moodCounts: List<Pair<String, Int>>, // ex. [("Happy", 5), ("Calm", 3)], descrescător
+    val agreement: Float,                    // ce parte din stări au ales starea dominantă (0..1)
+    val reliability: Float                   // cât de mult ne putem baza pe profilul locului (0..1)
+) {
+    val reliabilityLevel: ReliabilityLevel get() = ReliabilityLevel.of(reliability)
+}
+
+/** Nivelul de încredere afișat pe hartă. */
+enum class ReliabilityLevel(val label: String, val emoji: String) {
+    LOW("Scăzută", "⚪"),
+    MEDIUM("Medie", "🟡"),
+    HIGH("Ridicată", "🟢");
+
+    companion object {
+        fun of(reliability: Float): ReliabilityLevel = when {
+            reliability >= 0.6f -> HIGH
+            reliability >= 0.35f -> MEDIUM
+            else -> LOW
+        }
+    }
+}
 
 object PlaceMoodAggregator {
 
     /** Stările salvate la cel mult această distanță de un loc contează pentru acel loc. */
     const val DEFAULT_RADIUS_METERS = 100.0
+
+    /**
+     * Câte stări „imaginare” presupunem înainte de a avea date (netezire bayesiană simplă).
+     * Cu 5: o stare → 17% din scorul de date, 5 stări → 50%, 15 stări → 75%.
+     */
+    const val RELIABILITY_PRIOR = 5
+
+    /**
+     * Scorul de încredere al profilului unui loc, între 0 și 1. Crește când:
+     *  - există mai multe stări (n / (n + 5)), și
+     *  - oamenii sunt de acord între ei (ce parte au ales starea dominantă).
+     * Un loc cu o singură stare nu poate avea încredere mare, oricât de clară ar fi.
+     */
+    fun reliability(count: Int, agreement: Float): Float {
+        if (count <= 0) return 0f
+        val dataScore = count.toFloat() / (count + RELIABILITY_PRIOR)
+        val agreementScore = 0.5f + 0.5f * agreement.coerceIn(0f, 1f)
+        return dataScore * agreementScore
+    }
 
     /**
      * Calculează media stărilor salvate în jurul unui punct.
@@ -56,6 +94,7 @@ object PlaceMoodAggregator {
             )
 
         val dominant = counts.first()
+        val agreement = dominant.second.size.toFloat() / nearby.size
 
         return PlaceMoodStats(
             count = nearby.size,
@@ -63,7 +102,9 @@ object PlaceMoodAggregator {
             averageArousal = nearby.map { it.arousal }.average().toFloat(),
             dominantMood = dominant.first,
             dominantEmoji = dominant.second.first().emoji,
-            moodCounts = counts.map { it.first to it.second.size }
+            moodCounts = counts.map { it.first to it.second.size },
+            agreement = agreement,
+            reliability = reliability(nearby.size, agreement)
         )
     }
 
